@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { scaleAmount, formatQty, clampServings } from '@/lib/scaling';
 import { addIngredientToShopping } from '@/lib/shoppingActions';
+import { deleteRecipe } from '@/lib/recipeMutations';
 import type { RecipeWithDetails } from '@/lib/types';
 
 function lastWord(title: string) {
@@ -12,11 +14,27 @@ function lastWord(title: string) {
 }
 
 export default function RecipeDetailClient({ recipe }: { recipe: RecipeWithDetails }) {
+  const router = useRouter();
   const [servings, setServings] = useState(recipe.base_servings);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [addedAllFlash, setAddedAllFlash] = useState(false);
   const [currentStep, setCurrentStep] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+
+  async function handleDelete() {
+    if (deleting) return;
+    if (!window.confirm(`Delete "${recipe.title}"? This can't be undone.`)) return;
+    setDeleting(true);
+    try {
+      await deleteRecipe(recipe.id);
+      router.push('/recipes');
+      router.refresh();
+    } catch {
+      setDeleting(false);
+      window.alert("Couldn't delete the recipe — check your connection and try again.");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -68,12 +86,29 @@ export default function RecipeDetailClient({ recipe }: { recipe: RecipeWithDetai
 
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 28px 60px' }}>
-      <Link
-        href="/recipes"
-        style={{ font: "700 13px 'Manrope', sans-serif", color: 'var(--teal)', width: 'fit-content', display: 'inline-block' }}
-      >
-        ← Back to recipes
-      </Link>
+      <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <Link
+          href="/recipes"
+          style={{ font: "700 13px 'Manrope', sans-serif", color: 'var(--teal)', width: 'fit-content', display: 'inline-block' }}
+        >
+          ← Back to recipes
+        </Link>
+        <div className="row" style={{ gap: 14 }}>
+          <Link
+            href={`/recipes/${recipe.id}/edit`}
+            style={{ font: "700 12px 'Manrope', sans-serif", color: 'var(--teal)' }}
+          >
+            Edit
+          </Link>
+          <button
+            onClick={handleDelete}
+            disabled={deleting}
+            style={{ font: "600 12px 'Manrope', sans-serif", color: 'var(--gray)' }}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      </div>
 
       <div className="between" style={{ marginTop: 12, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ font: "800 24px 'Manrope', sans-serif" }}>{recipe.title}</div>

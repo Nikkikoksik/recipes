@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { formatQty } from '@/lib/scaling';
-import { CATEGORY_ORDER, type ShoppingItem } from '@/lib/types';
+import { addIngredientToShopping } from '@/lib/shoppingActions';
+import { CATEGORY_ORDER, type Category, type ShoppingItem } from '@/lib/types';
 
 export default function ShoppingListClient({
   initialItems,
@@ -13,6 +14,11 @@ export default function ShoppingListClient({
   partner: string;
 }) {
   const [items, setItems] = useState(initialItems);
+  const [newName, setNewName] = useState('');
+  const [newQty, setNewQty] = useState('');
+  const [newUnit, setNewUnit] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -46,6 +52,38 @@ export default function ShoppingListClient({
     await supabase.from('shopping_items').update({ checked: !item.checked }).eq('id', item.id);
   }
 
+  async function refetchItems() {
+    const supabase = createClient();
+    const { data } = await supabase.from('shopping_items').select('*').order('name');
+    if (data) setItems(data);
+  }
+
+  async function handleManualAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (adding || !newName.trim()) return;
+    setAdding(true);
+    setAddError(null);
+    try {
+      await addIngredientToShopping(newName.trim(), Number(newQty) || 0, newUnit.trim(), 'Added by hand');
+      setNewName('');
+      setNewQty('');
+      setNewUnit('');
+      // Realtime will usually echo the change, but refetch so the row appears
+      // immediately even if the subscription is slow or dropped.
+      await refetchItems();
+    } catch {
+      setAddError("Couldn't add that — check your connection and try again.");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function changeCategory(item: ShoppingItem, category: Category) {
+    setItems((current) => current.map((it) => (it.id === item.id ? { ...it, category } : it)));
+    const supabase = createClient();
+    await supabase.from('shopping_items').update({ category }).eq('id', item.id);
+  }
+
   async function clearChecked() {
     const checkedIds = items.filter((it) => it.checked).map((it) => it.id);
     if (checkedIds.length === 0) return;
@@ -72,6 +110,76 @@ export default function ShoppingListClient({
           Clear checked
         </button>
       </div>
+
+      <form onSubmit={handleManualAdd} className="row" style={{ gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+        <input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="Add an item…"
+          aria-label="Item name"
+          style={{
+            flex: '2 1 160px',
+            border: '1px solid var(--input-border)',
+            borderRadius: 7,
+            padding: '9px 12px',
+            font: "400 13px 'Manrope', sans-serif",
+            outline: 'none',
+            background: '#fff',
+          }}
+        />
+        <input
+          value={newQty}
+          onChange={(e) => setNewQty(e.target.value)}
+          placeholder="Qty"
+          aria-label="Quantity"
+          inputMode="decimal"
+          style={{
+            flex: '0 1 64px',
+            minWidth: 52,
+            border: '1px solid var(--input-border)',
+            borderRadius: 7,
+            padding: '9px 10px',
+            font: "400 13px 'Manrope', sans-serif",
+            outline: 'none',
+            background: '#fff',
+          }}
+        />
+        <input
+          value={newUnit}
+          onChange={(e) => setNewUnit(e.target.value)}
+          placeholder="Unit"
+          aria-label="Unit"
+          style={{
+            flex: '0 1 80px',
+            minWidth: 60,
+            border: '1px solid var(--input-border)',
+            borderRadius: 7,
+            padding: '9px 10px',
+            font: "400 13px 'Manrope', sans-serif",
+            outline: 'none',
+            background: '#fff',
+          }}
+        />
+        <button
+          type="submit"
+          disabled={adding}
+          style={{
+            font: "700 12.5px 'Manrope', sans-serif",
+            background: 'var(--teal)',
+            color: '#fff',
+            borderRadius: 7,
+            padding: '9px 16px',
+            opacity: adding ? 0.7 : 1,
+          }}
+        >
+          {adding ? 'Adding…' : 'Add'}
+        </button>
+      </form>
+      {addError && (
+        <div style={{ marginTop: 8, font: "400 12px 'Manrope', sans-serif", color: 'oklch(50% 0.15 25)' }}>
+          {addError}
+        </div>
+      )}
 
       {items.length === 0 && (
         <div
@@ -152,8 +260,30 @@ export default function ShoppingListClient({
                   )}
                 </div>
               </div>
-              <div style={{ font: "600 12.5px 'Manrope', sans-serif", color: 'var(--gray)' }}>
-                {formatQty(item.amount, item.unit)}
+              <div className="col" style={{ gap: 2, alignItems: 'flex-end' }}>
+                <div style={{ font: "600 12.5px 'Manrope', sans-serif", color: 'var(--gray)' }}>
+                  {formatQty(item.amount, item.unit)}
+                </div>
+                <select
+                  value={item.category}
+                  onChange={(e) => changeCategory(item, e.target.value as Category)}
+                  aria-label={`Category for ${item.name}`}
+                  style={{
+                    font: "400 10px 'Manrope', sans-serif",
+                    color: 'oklch(62% 0 0)',
+                    border: 'none',
+                    background: 'transparent',
+                    padding: 0,
+                    cursor: 'pointer',
+                    textAlign: 'right',
+                  }}
+                >
+                  {CATEGORY_ORDER.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           ))}
