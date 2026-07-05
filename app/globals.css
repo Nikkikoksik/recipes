@@ -1,0 +1,183 @@
+:root {
+  --ink: oklch(16% 0 0);
+  --gray: oklch(55% 0 0);
+  --gray-light: oklch(62% 0 0);
+  --border: oklch(90% 0 0);
+  --hairline: oklch(93% 0 0);
+  --bg: oklch(99% 0 0);
+  --teal: oklch(48% 0.11 175);
+  --teal-text: oklch(38% 0.1 175);
+  --teal-tint: oklch(94% 0.03 175);
+  --teal-tint-faint: oklch(98% 0.005 175);
+  --checked-fade: oklch(62% 0.01 60);
+  --input-border: oklch(88% 0 0);
+  --stepper-border: oklch(85% 0 0);
+  --avatar-gray-bg: oklch(93% 0 0);
+  --avatar-gray-text: oklch(35% 0 0);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-hover {
+  transition: border-color 0.15s;
+  cursor: pointer;
+}
+
+.card-hover:hover {
+  border-color: var(--teal) !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Expands the clickable area of small controls (steppers, checkboxes,
+   per-item add buttons) to a ~44px touch target without growing their
+   visible size — the pseudo-element sits outside the box but clicks on it
+   still register on the parent. */
+.tap-expand {
+  position: relative;
+}
+.tap-expand::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.topnav {
+  height: 64px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  gap: 12px;
+}
+
+/* The left group takes all remaining space and scrolls internally if the
+   tabs still don't fit, so it can never slide underneath the avatars on
+   the right. */
+.topnav-left {
+  gap: 36px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topnav-left::-webkit-scrollbar {
+  display: none;
+}
+
+.topnav-wordmark {
+  font: 800 18px 'Manrope', sans-serif;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.topnav-tabs {
+  gap: 22px;
+}
+
+.topnav-tab {
+  font: 700 13.5px 'Manrope', sans-serif;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+
+.topnav-right {
+  gap: 4px;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .topnav {
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .topnav-left {
+    gap: 16px;
+  }
+  .topnav-wordmark {
+    font-size: 15px;
+  }
+  .topnav-tabs {
+    gap: 12px;
+  }
+  .topnav-tab {
+    font-size: 12px;
+  }
+  .topnav-signout {
+    font-size: 9px !important;
+    margin-left: 4px !important;
+  }
+}
+
+/* On very narrow phones the sign-out label is what pushes the tab badge out
+   of view — drop it and tighten the tabs; sign-out stays reachable at any
+   wider viewport. */
+@media (max-width: 420px) {
+  .topnav-signout {
+    display: none;
+  }
+  .topnav-left {
+    gap: 12px;
+  }
+  .topnav-tabs {
+    gap: 10px;
+  }
+}
